@@ -4,7 +4,8 @@ const jwt = require('jsonwebtoken');
 const db = require('../config/database');
 const router = express.Router();
 
-const JWT_SECRET = 'your_jwt_secret_key_for_hackathon';
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET) throw new Error('Set the JWT_SECRET environment variable.');
 
 // Login
 router.post('/login', (req, res) => {
@@ -44,11 +45,11 @@ router.post('/login', (req, res) => {
 
 // Register (for demo purposes)
 router.post('/register', (req, res) => {
-  const { username, password, role } = req.body;
+  const { username, password } = req.body;
   const hashedPassword = bcrypt.hashSync(password, 10);
   
   const sql = 'INSERT INTO users (username, password, role) VALUES (?, ?, ?)';
-  db.run(sql, [username, hashedPassword, role || 'staff'], function(err) {
+  db.run(sql, [username, hashedPassword, 'staff'], function(err) {
     if (err) {
       return res.status(400).json({ error: err.message });
     }

@@ -1,74 +1,78 @@
-# 💊 Pharma Chain Tracker
+# Pharma Chain Tracker
 
-A web-based pharmaceutical tracking system built to ensure authenticity, transparency, and traceability across the entire medicine supply chain.
+Tracks medicine stock by batch, warns about low stock and expiry dates, and keeps a tamper-evident record of every stock change.
 
----
+![React](https://img.shields.io/badge/React-20232A?style=flat&logo=react&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-5FA04E?style=flat&logo=nodedotjs&logoColor=white)
+![Express](https://img.shields.io/badge/Express-000000?style=flat&logo=express&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-003B57?style=flat&logo=sqlite&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat&logo=javascript&logoColor=black)
 
-## 📌 Features
+**Live demo:** not hosted yet. Follow the steps below to run it.
 
-* Track medicines from manufacturer → distributor → retailer
+## How it works
 
-* Maintain real-time transaction history
+```mermaid
+flowchart LR
+    UI["React dashboard"] <--> API["Express API"]
+    API <--> DB[("SQLite")]
+    subgraph Ledger["Transactions"]
+        direction LR
+        T1["Transaction 1"] -- "hash" --> T2["Transaction 2"] -- "hash" --> T3["Transaction 3"]
+    end
+    API -- "stock change" --> Ledger
+```
 
-* Detect expired or counterfeit batches
+Each transaction stores the SHA-256 hash of the one before it. Changing an old record breaks the chain, so edits can be detected. This is a hash-linked ledger in one database, not a distributed blockchain.
 
-* Provide role-based access
+## Features
 
-* Simple, clean, and structured workflow
+- Medicine list with batch number, quantity, price and expiry date
+- Stock updates recorded as linked transactions
+- Alerts for low stock and for medicines that expire within 30 days
+- Sample data on first start
 
----
+## Run it locally
 
-## 🛠️ Tech Stack
+You need [Node.js](https://nodejs.org/). Tested with version 22.
 
-### Frontend: HTML, CSS, JavaScript,react.js
+**1. Start the API** at http://localhost:5000
 
-### Backend: Node.js,express.js
-
-### Database: sqlite
-
-
-
----
-
-## 🖥️ Setup Guide
-
-### 1️⃣ Clone the Repository
-git clone https://github.com/vaishnavi-killamsetty/pharma-chain-tracker.git
-
-### 2️⃣ Install Dependencies
-cd pharma-chain-tracker
-
+```bash
+git clone https://github.com/Vaishnavikillamsetty/pharma-chain-tracker.git
+cd pharma-chain-tracker/backend
 npm install
-
-### 3️⃣ Run the Project
 npm start
+```
 
----
+**2. Start the website** in a second terminal, from the project folder. It opens at http://localhost:3000
 
-## 🚀 Future Enhancements
+```bash
+cd frontend
+cp .env.example .env
+npm install
+npm start
+```
 
-### 🔐 Authentication system
+If the website cannot reach the API, it shows sample data and says so.
 
-### 🧾 QR scanning support
+## API
 
-### ⛓️ Blockchain integration
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/api/drugs` | List medicines |
+| POST | `/api/drugs` | Add a medicine |
+| POST | `/api/drugs/:id/stock` | Record a stock change |
+| GET | `/api/transactions` | List the ledger |
+| GET | `/api/alerts` | Low stock and expiry alerts |
+| GET | `/api/health` | Check that the API is running |
 
-### 📱 Fully responsive UI
+Settings are described in `backend/.env.example` and `frontend/.env.example`. The API reads its settings from real environment variables, not from a `.env` file.
 
----
+## Current limits
 
-## 👥 Developer Info
+There is no login yet, so anyone who can open the app can change stock. QR code scanning is planned.
 
-### 👩‍💻 Developed by Vaishnavi Killamsetty
-### 📅 Year: 2025
+## Author
 
-🔗 GitHub: https://github.com/vaishnavi-killamsetty
-
-🔗 LinkedIn: https://www.linkedin.com/in/vaishnavi-killamsetty-bb0517314
-
----
-
-## 📄 License
-
-This project is available for learning and personal use.
-Please provide credit if reused or modified.
+Built by [Vaishnavi Killamsetty](https://github.com/Vaishnavikillamsetty). 2025. Free for learning and personal use. Please give credit if you reuse it.

@@ -10,7 +10,7 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 
 // Middleware
-app.use(cors());
+app.use(cors({ origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',') : '*' }));
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
 
@@ -22,7 +22,7 @@ if (!fs.existsSync(dataDir)) {
 }
 
 // Database setup - use absolute path
-const dbPath = path.join(__dirname, 'data', 'pharma_chain.db');
+const dbPath = process.env.DB_PATH || path.join(__dirname, 'data', 'pharma_chain.db');
 console.log('Database path:', dbPath);
 
 const db = new sqlite3.Database(dbPath, (err) => {
@@ -182,7 +182,18 @@ const getPreviousHash = (database, callback) => {
 };
 
 // Add transaction to blockchain ledger
+// Entries are added one at a time. Otherwise two entries could link to the same previous hash.
+let ledgerQueue = Promise.resolve();
 const addTransactionToLedger = (transactionData, database = db, callback = () => {}) => {
+    ledgerQueue = ledgerQueue.then(() => new Promise((done) => {
+        appendToLedger(transactionData, database, (...result) => {
+            done();
+            callback(...result);
+        });
+    }));
+};
+
+const appendToLedger = (transactionData, database, callback) => {
     getPreviousHash(database, (err, previousHash) => {
         if (err) {
             console.error('Error getting previous hash:', err);
@@ -449,5 +460,3 @@ app.listen(PORT, () => {
 
 console.log('🎯 Starting PharmaChain Tracker Server...');
 
-const orderRoutes = require("./routes/orderRoutes");
-app.use("/orders", orderRoutes);

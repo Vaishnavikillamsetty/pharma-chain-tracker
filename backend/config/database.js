@@ -67,12 +67,12 @@ function initializeDatabase() {
     capacity INTEGER
   )`);
 
-  // Create default admin user
-  const bcrypt = require('bcryptjs');
-  const hashedPassword = bcrypt.hashSync('admin123', 10);
-  
-  db.run(`INSERT OR IGNORE INTO users (username, password, role) VALUES (?, ?, ?)`, 
-    ['admin', hashedPassword, 'admin']);
+  // Create the admin user when a password is configured
+  if (process.env.ADMIN_PASSWORD) {
+    const bcrypt = require('bcryptjs');
+    db.run(`INSERT OR IGNORE INTO users (username, password, role) VALUES (?, ?, ?)`,
+      ['admin', bcrypt.hashSync(process.env.ADMIN_PASSWORD, 10), 'admin']);
+  }
 
   // Insert sample locations
   const locations = [
