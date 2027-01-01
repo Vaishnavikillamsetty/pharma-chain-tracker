@@ -1,78 +1,87 @@
-# Pharma Chain Tracker
+# Pharma Chain
 
-Tracks medicine stock by batch, warns about low stock and expiry dates, and keeps a tamper-evident record of every stock change.
+Tracks medicine stock by batch, warns about low stock and expiry dates, and keeps a record that shows if anyone changed it.
 
 ![React](https://img.shields.io/badge/React-20232A?style=flat&logo=react&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-5FA04E?style=flat&logo=nodedotjs&logoColor=white)
 ![Express](https://img.shields.io/badge/Express-000000?style=flat&logo=express&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-003B57?style=flat&logo=sqlite&logoColor=white)
-![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat&logo=javascript&logoColor=black)
 
-**Live demo:** not hosted yet. Follow the steps below to run it.
+**Live demo:** https://vaishnavikillamsetty.github.io/pharma-chain-tracker/
+
+The demo runs fully in your browser with sample stock. The server version adds staff sign-in and one shared database.
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    UI["React dashboard"] <--> API["Express API"]
-    API <--> DB[("SQLite")]
-    subgraph Ledger["Transactions"]
+    UI["React shelf"] --> R["Shared rules<br/>stock, expiry, chain"]
+    R --> D["Demo: saved in<br/>your browser"]
+    R --> S["Server: sign-in<br/>and SQLite"]
+    subgraph Chain["The chain"]
         direction LR
-        T1["Transaction 1"] -- "hash" --> T2["Transaction 2"] -- "hash" --> T3["Transaction 3"]
+        A["Entry 1"] -- "hash" --> B["Entry 2"] -- "hash" --> C["Entry 3"]
     end
-    API -- "stock change" --> Ledger
+    D --> Chain
+    S --> Chain
 ```
 
-Each transaction stores the SHA-256 hash of the one before it. Changing an old record breaks the chain, so edits can be detected. This is a hash-linked ledger in one database, not a distributed blockchain.
+Every stock change is written as an entry that holds the SHA-256 hash of the entry before it. Editing an old entry changes its hash, so the chain no longer fits. Press **Try to change it** beside any entry to see this happen on a copy.
+
+This is a hash-linked record in one database, not a distributed blockchain. Someone who controls the whole database could rebuild every hash, so keep a copy of the latest hash somewhere else if you need proof against that.
 
 ## Features
 
-- Medicine list with batch number, quantity, price and expiry date
-- Stock updates recorded as linked transactions
-- Alerts for low stock and for medicines that expire within 30 days
-- Sample data on first start
+- Each batch is drawn as a blister pack that empties as stock is given out
+- Alerts for expired, soon to expire, low and empty batches. One batch can have several
+- Expired medicine can be discarded, but not given out
+- Stock can never go below zero, even when many people change it at once
+- Every entry records who made it, taken from their sign-in
 
 ## Run it locally
 
-You need [Node.js](https://nodejs.org/). Tested with version 22.
+You need [Node.js](https://nodejs.org/) 22.13 or newer.
 
-**1. Start the API** at http://localhost:5000
+**Demo only**
 
 ```bash
 git clone https://github.com/Vaishnavikillamsetty/pharma-chain-tracker.git
-cd pharma-chain-tracker/backend
+cd pharma-chain-tracker/frontend
 npm install
-npm start
+npm run dev
 ```
 
-**2. Start the website** in a second terminal, from the project folder. It opens at http://localhost:3000
+**With the server.** In a second terminal:
 
 ```bash
-cd frontend
-cp .env.example .env
+cd pharma-chain-tracker/backend
 npm install
-npm start
+cp .env.example .env
 ```
 
-If the website cannot reach the API, it shows sample data and says so.
+Set `ADMIN_PASSWORD` in `backend/.env`, then run `npm start`. Copy `frontend/.env.example` to `frontend/.env` and restart the website, which now asks you to sign in.
+
+Add more staff with `npm run add-person -- asha`. Run the 12 server tests with `npm test`.
 
 ## API
 
+Everything except the first two needs the token from `/api/login`.
+
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/api/drugs` | List medicines |
-| POST | `/api/drugs` | Add a medicine |
-| POST | `/api/drugs/:id/stock` | Record a stock change |
-| GET | `/api/transactions` | List the ledger |
-| GET | `/api/alerts` | Low stock and expiry alerts |
-| GET | `/api/health` | Check that the API is running |
+| GET | `/api/health` | Check that the server is running |
+| POST | `/api/login` | Sign in |
+| GET | `/api/stock` | All batches and the full ledger |
+| POST | `/api/batches` | Add a batch |
+| POST | `/api/batches/:id/moves` | Receive, dispense or discard units |
+| GET | `/api/ledger/check` | Check the whole chain |
 
-Settings are described in `backend/.env.example` and `frontend/.env.example`. The API reads its settings from real environment variables, not from a `.env` file.
+## Host the server
 
-## Current limits
+Build the website with `VITE_API_URL=/api`, and the server will serve both from one address. SQLite saves to a file, so choose a host with a permanent disk and point `DB_PATH` at it.
 
-There is no login yet, so anyone who can open the app can change stock. QR code scanning is planned.
+Version 2 saves to a new file, `backend/data/pharma.db`. The old version did not store the exact time used in its hashes, so its entries cannot be checked and are not copied over. The old file is left alone.
 
 ## Author
 
-Built by [Vaishnavi Killamsetty](https://github.com/Vaishnavikillamsetty). 2025. Free for learning and personal use. Please give credit if you reuse it.
+Built by [Vaishnavi Killamsetty](https://github.com/Vaishnavikillamsetty).

@@ -1,0 +1,30 @@
+# Tests every change. Publishes the browser demo from main.
+name: Test and publish
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci && npm test
+        working-directory: backend
+      - run: npm ci && npm run build
+        working-directory: frontend
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: frontend/dist }
+  publish:
+    if: github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions: { pages: write, id-token: write }
+    environment: { name: github-pages, url: '${{ steps.pages.outputs.page_url }}' }
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v4
