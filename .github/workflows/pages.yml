@@ -1,4 +1,4 @@
-# Tests every change. Publishes the browser demo from main.
+# Tests every change. Publishes the browser demo from master, the default branch.
 name: Test and publish
 on:
   push:
@@ -20,7 +20,7 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with: { path: frontend/dist }
   publish:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/master'
     needs: test
     runs-on: ubuntu-latest
     permissions: { pages: write, id-token: write }
