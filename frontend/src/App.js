@@ -1,8 +1,77 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import './App.css';
 
-const API_BASE = 'http://localhost:5000/api';
+const API_BASE = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
+
+// Sample data for demo if backend is not available
+const getSampleDrugs = () => [
+  {
+    id: 1,
+    name: 'Paracetamol 500mg',
+    batch_number: 'BATCH001',
+    quantity: 150,
+    min_stock_level: 20,
+    expiry_date: '2024-12-31',
+    status: 'OK'
+  },
+  {
+    id: 2,
+    name: 'Amoxicillin 250mg',
+    batch_number: 'BATCH002', 
+    quantity: 8,
+    min_stock_level: 15,
+    expiry_date: '2024-06-30',
+    status: 'LOW_STOCK'
+  },
+  {
+    id: 3,
+    name: 'Insulin Glargine',
+    batch_number: 'BATCH003',
+    quantity: 45,
+    min_stock_level: 10,
+    expiry_date: '2024-09-15',
+    status: 'OK'
+  }
+];
+
+const getSampleAlerts = () => [
+  {
+    drug_id: 2,
+    alert_type: 'LOW_STOCK',
+    message: 'Stock level critical for Amoxicillin 250mg',
+    severity: 'high',
+    batch_number: 'BATCH002',
+    name: 'Amoxicillin 250mg',
+    quantity: 8,
+    expiry_date: '2024-06-30'
+  }
+];
+
+const getSampleTransactions = () => [
+  {
+    id: 1,
+    drug_name: 'Paracetamol 500mg',
+    batch_number: 'BATCH001',
+    transaction_type: 'in',
+    quantity: 100,
+    from_location: 'Supplier',
+    to_location: 'Main Warehouse',
+    timestamp: new Date().toISOString(),
+    performed_by: 'System'
+  },
+  {
+    id: 2,
+    drug_name: 'Amoxicillin 250mg', 
+    batch_number: 'BATCH002',
+    transaction_type: 'out',
+    quantity: 5,
+    from_location: 'Main Warehouse',
+    to_location: 'Emergency Ward',
+    timestamp: new Date().toISOString(),
+    performed_by: 'Nurse Jane'
+  }
+];
 
 function App() {
   const [drugs, setDrugs] = useState([]);
@@ -20,11 +89,7 @@ function App() {
     expiry_date: ''
   });
 
-  useEffect(() => {
-    loadData();
-  }, []);
-
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
@@ -38,7 +103,7 @@ function App() {
       setTransactions(transactionsRes.data?.transactions || []);
     } catch (error) {
       console.error('Error loading data:', error);
-      setError('Cannot connect to backend server. Make sure backend is running on port 5000.');
+      setError('Cannot reach the server, so sample data is shown.');
       // Set sample data for demo
       setDrugs(getSampleDrugs());
       setAlerts(getSampleAlerts());
@@ -46,76 +111,11 @@ function App() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  // Sample data for demo if backend is not available
-  const getSampleDrugs = () => [
-    {
-      id: 1,
-      name: 'Paracetamol 500mg',
-      batch_number: 'BATCH001',
-      quantity: 150,
-      min_stock_level: 20,
-      expiry_date: '2024-12-31',
-      status: 'OK'
-    },
-    {
-      id: 2,
-      name: 'Amoxicillin 250mg',
-      batch_number: 'BATCH002', 
-      quantity: 8,
-      min_stock_level: 15,
-      expiry_date: '2024-06-30',
-      status: 'LOW_STOCK'
-    },
-    {
-      id: 3,
-      name: 'Insulin Glargine',
-      batch_number: 'BATCH003',
-      quantity: 45,
-      min_stock_level: 10,
-      expiry_date: '2024-09-15',
-      status: 'OK'
-    }
-  ];
-
-  const getSampleAlerts = () => [
-    {
-      drug_id: 2,
-      alert_type: 'LOW_STOCK',
-      message: 'Stock level critical for Amoxicillin 250mg',
-      severity: 'high',
-      batch_number: 'BATCH002',
-      name: 'Amoxicillin 250mg',
-      quantity: 8,
-      expiry_date: '2024-06-30'
-    }
-  ];
-
-  const getSampleTransactions = () => [
-    {
-      id: 1,
-      drug_name: 'Paracetamol 500mg',
-      batch_number: 'BATCH001',
-      transaction_type: 'in',
-      quantity: 100,
-      from_location: 'Supplier',
-      to_location: 'Main Warehouse',
-      timestamp: new Date().toISOString(),
-      performed_by: 'System'
-    },
-    {
-      id: 2,
-      drug_name: 'Amoxicillin 250mg', 
-      batch_number: 'BATCH002',
-      transaction_type: 'out',
-      quantity: 5,
-      from_location: 'Main Warehouse',
-      to_location: 'Emergency Ward',
-      timestamp: new Date().toISOString(),
-      performed_by: 'Nurse Jane'
-    }
-  ];
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
   const addDrug = async (e) => {
     e.preventDefault();
